@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>1학년 수학게임 - 물고기 수판 수학게임 (v6)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #74ebd5, #acb6e5);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+    .game-wrap {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+    .card {
+      background: #ffffffee;
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(18px, 2.5vw, 26px);
+    }
+    .animals {
+      font-size: clamp(26px, 3.2vw, 38px);
+    }
+    .score {
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 800;
+    }
+    .progress {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .bubble {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.5);
+    }
+    .bubble.active { background: #ffd166; }
+    .bubble.done { background: #06d6a0; }
+
+    /* 상단 잡은/놓친 물고기 요약 */
+    .result-summary {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .result-box {
+      flex: 1;
+      max-width: 190px;
+      border-radius: 20px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(20px, 2.8vw, 28px);
+      font-weight: 800;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+      min-width: 150px;
+    }
+    .result-box.good {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .result-box.bad {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .result-icon {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .result-icon span {
+      display: inline-block;
+    }
+    .result-number {
+      font-size: clamp(26px, 3.4vw, 34px);
+      min-width: 1.6em;
+      text-align: right;
+    }
+
+    .result-box.pop-good {
+      animation: popGood 0.5s ease-out;
+    }
+    .result-box.pop-bad {
+      animation: popBad 0.5s ease-out;
+    }
+    @keyframes popGood {
+      0% { transform: scale(1); box-shadow: 0 4px 0 rgba(0,0,0,0.15); }
+      40% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(34,197,94,0.6); }
+      100% { transform: scale(1); box-shadow: 0 4px 0 rgba(0,0,0,0.15); }
+    }
+    @keyframes popBad {
+      0% { transform: scale(1); box-shadow: 0 4px 0 rgba(0,0,0,0.15); }
+      40% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(248,113,113,0.7); }
+      100% { transform: scale(1); box-shadow: 0 4px 0 rgba(0,0,0,0.15); }
+    }
+
+    .start-screen,
+    .end-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 24px 0;
+    }
+    .big-btn {
+      width: clamp(140px, 18vw, 190px);
+      height: clamp(140px, 18vw, 190px);
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 30% 30%, #fff, #74c0fc);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(42px, 7vw, 70px);
+      box-shadow: 0 14px 0 #228be6;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .big-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 8px 0 #228be6;
+    }
+    .big-text {
+      font-size: clamp(26px, 4vw, 40px);
+      font-weight: 800;
+    }
+
+    .game-area {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 16px 0 8px;
+      align-items: stretch;
+      gap: 10px;
+      min-height: 540px;
+    }
+    .game-area.active { display: flex; }
+
+    .problem {
+      font-size: clamp(36px, 5vw, 60px);
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    /* 바다 영역 - 상단 */
+    .sea {
+      position: relative;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #a5f3fc 0%, #0ea5e9 50%, #0369a1 100%);
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,0.7);
+      overflow: hidden;
+      min-height: 260px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 18px;
+    }
+
+    /* 배경 요소: 해초, 바위, 거품 */
+    .sea-foreground {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60%;
+      pointer-events: none;
+    }
+    .seaweed {
+      position: absolute;
+      bottom: 0;
+      width: 18px;
+      border-radius: 50px;
+      background: linear-gradient(180deg, #16a34a, #14532d);
+    }
+    .seaweed::before,
+    .seaweed::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: 14px;
+      border-radius: 50px;
+      background: linear-gradient(180deg, #22c55e, #166534);
+    }
+    .seaweed::before { left: -10px; height: 70%; }
+    .seaweed::after { right: -10px; height: 85%; }
+    .rock {
+      position: absolute;
+      bottom: 0;
+      width: 80px;
+      height: 32px;
+      border-radius: 50px 50px 0 0;
+      background: radial-gradient(circle at 30% 0%, #e2e8f0, #94a3b8);
+      box-shadow: 0 -4px 0 rgba(15,23,42,0.2);
+    }
+    .bubble-deco {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.8);
+      background: rgba(255,255,255,0.2);
+    }
+
+    /* 물고기 줄: 바다 윗부분 */
+    .fish-row {
+      position: absolute;
+      top: 18%;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-evenly;
+      padding: 0 20px;
+      gap: 16px;
+      z-index: 1;
+    }
+    .fish {
+      position: relative;
+      width: clamp(100px, 14vw, 140px);
+      height: clamp(70px, 9vw, 90px);
+      border-radius: 999px;
+      background: radial-gradient(circle at 20% 20%, #ffe5ec, #ff9aa2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 10px rgba(0,0,0,0.25);
+      overflow: visible;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .fish:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 14px rgba(0,0,0,0.3);
+    }
+    /* 꼬리 */
+    .fish::before {
+      content: "";
+      position: absolute;
+      right: -26px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-top: 26px solid transparent;
+      border-bottom: 26px solid transparent;
+      border-left: 32px solid #fb7185;
+    }
+    /* 등지느러미 */
+    .fish::after {
+      content: "";
+      position: absolute;
+      top: -14px;
+      left: 40%;
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-bottom: 18px solid #fb7185;
+      filter: brightness(0.9);
+    }
+    /* 배 지느러미 */
+    .fish-fin-bottom {
+      position: absolute;
+      bottom: -10px;
+      left: 28%;
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 18px solid #fb7185;
+      filter: brightness(0.9);
+    }
+    /* 옆 지느러미 */
+    .fish-fin-side {
+      position: absolute;
+      left: -8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-top: 12px solid transparent;
+      border-bottom: 12px solid transparent;
+      border-right: 18px solid #fb7185;
+      filter: brightness(0.9);
+    }
+
+    .fish-eye {
+      position: absolute;
+      left: 16px;
+      top: 20px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.25);
+    }
+    .fish-eye::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #000;
+      top: 3px;
+      left: 3px;
+    }
+
+    .fish-number {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(32px, 4.2vw, 40px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 0 4px rgba(0,0,0,0.3);
+      padding-left: 8px;
+    }
+
+    .hook-line {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 3px;
+      height: 65%;
+      background: rgba(255,255,255,0.7);
+      z-index: 0;
+    }
+    .hook {
+      position: absolute;
+      bottom: 42%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: clamp(32px, 4vw, 40px);
+      z-index: 0;
+    }
+
+    /* === 수판 영역 + 말풍선 === */
+    .abacus-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .abacus-bubble {
+      position: relative;
+      background: #fef9c3;
+      border-radius: 24px;
+      padding: 14px 18px 16px;
+      box-shadow: 0 8px 0 #facc15;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: 540px;
+      width: 100%;
+    }
+    .abacus-bubble::after {
+      content: "";
+      position: absolute;
+      top: -14px;
+      left: 18%;
+      width: 0;
+      height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-bottom: 18px solid #fef9c3;
+      filter: drop-shadow(0 -3px 0 #facc15);
+    }
+
+    .abacus-title {
+      font-size: clamp(24px, 3.4vw, 34px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .abacus-title span {
+      display: inline-block;
+    }
+
+    .abacus-wrap {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .abacus-grid {
+      width: 100%;
+      max-width: 420px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .abacus-grid td {
+      border: 2px solid #94a3b8;
+      height: clamp(36px, 4.4vw, 44px);
+      text-align: center;
+      vertical-align: middle;
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      background: #ffffff;
+    }
+    .abacus-grid td:hover {
+      background: #e0f2fe;
+    }
+
+    .mark-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .mark-o,
+    .mark-slash {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      line-height: 1;
+    }
+    .mark-o {
+      color: #000000; /* O는 검은색 */
+      opacity: 0.9;
+    }
+    .mark-slash {
+      color: #ef4444;
+      font-weight: 900;
+    }
+
+    .mark-toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .mark-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 20px;
+      font-size: clamp(22px, 2.8vw, 28px);
+      font-weight: 800;
+      background: #0ea5e9;
+      color: #fff;
+      box-shadow: 0 4px 0 #0369a1;
+      cursor: pointer;
+      min-width: 64px;
+      transition: transform 0.08s, box-shadow 0.08s, background 0.08s;
+    }
+    .mark-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0369a1;
+    }
+    .mark-btn.selected {
+      background: #06d6a0;
+      box-shadow: 0 4px 0 #038062;
+    }
+
+    .btn-row {
+      margin-top: 6px;
+      display: flex;
+      justify-content: center;
+    }
+    .check-btn {
+      border: none;
+      border-radius: 20px;
+      padding: 10px 32px;
+      font-size: clamp(26px, 3.4vw, 34px);
+      font-weight: 800;
+      background: #06d6a0;
+      color: #fff;
+      box-shadow: 0 7px 0 #04916d;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .check-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #04916d;
+    }
+
+    .bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .feedback {
+      font-size: clamp(40px, 6vw, 64px);
+      height: 1.1em;
+      display: flex;
+      align-items: center;
+    }
+    .bottom-animals {
+      font-size: clamp(30px, 4.5vw, 44px);
+    }
+
+    .card.correct { animation: correctFlash 0.4s; }
+    .card.wrong { animation: wrongShake 0.4s; }
+
+    @keyframes correctFlash {
+      0% { box-shadow: 0 12px 30px rgba(0,0,0,0.25); }
+      50% { box-shadow: 0 0 0 8px rgba(6,214,160,0.7); }
+      100% { box-shadow: 0 12px 30px rgba(0,0,0,0.25); }
+    }
+    @keyframes wrongShake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .card.hook-move {
+      animation: hookMove 0.5s ease-out;
+    }
+    @keyframes hookMove {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+      100% { transform: translateY(0); }
+    }
+
+    .hidden { display:none !important; }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .sea { min-height: 230px; }
+      .game-area { min-height: 500px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <div class="card" id="cardF">
+      <div class="top-row">
+        <div class="animals">🐟🐠🐙</div>
+        <div class="score" id="scoreDisplayF">🎣 0</div>
+      </div>
+      <div class="progress" id="progressBubbles"></div>
+
+      <!-- 잡은 / 놓친 물고기 요약 -->
+      <div class="result-summary">
+        <div class="result-box good" id="caughtBox">
+          <div class="result-icon"><span>😀</span><span>🐟</span></div>
+          <div class="result-number" id="caughtCount">0</div>
+        </div>
+        <div class="result-box bad" id="missedBox">
+          <div class="result-icon"><span>😢</span><span>🐟</span></div>
+          <div class="result-number" id="missedCount">0</div>
+        </div>
+      </div>
+
+      <!-- 시작 화면 -->
+      <div class="start-screen" id="startScreenF">
+        <div style="font-size:clamp(40px,6vw,60px);">🎣🐟</div>
+        <button class="big-btn" id="startBtnF">▶</button>
+        <div class="big-text">시작</div>
+      </div>
+
+      <!-- 게임 화면 -->
+      <div class="game-area" id="gameAreaF">
+        <div class="problem" id="problemTextF">4 + 3 = ?</div>
+
+        <!-- 바다: 물고기만 보여주는 영역 -->
+        <div class="sea">
+          <div class="fish-row" id="fishRow"></div>
+          <div class="hook-line"></div>
+          <div class="hook">🪝</div>
+
+          <!-- 해초/바위/거품 -->
+          <div class="sea-foreground">
+            <div class="seaweed" style="left:10%; height:70%;"></div>
+            <div class="seaweed" style="left:25%; height:55%;"></div>
+            <div class="seaweed" style="left:70%; height:65%;"></div>
+            <div class="rock" style="left:45%;"></div>
+            <div class="rock" style="right:8%; width:60px;"></div>
+            <div class="bubble-deco" style="left:18%; bottom:86px;"></div>
+            <div class="bubble-deco" style="left:20%; bottom:120px; width:10px; height:10px;"></div>
+            <div class="bubble-deco" style="right:20%; bottom:90px; width:10px; height:10px;"></div>
+            <div class="bubble-deco" style="right:25%; bottom:130px;"></div>
+          </div>
+        </div>
+
+        <!-- 수판 + 기호 선택 (말풍선) -->
+        <div class="abacus-section">
+          <div class="abacus-bubble">
+            <div class="abacus-title">
+              <span>🐰</span>
+              <span>수판에 그려서 계산해봐!</span>
+              <span>🐢</span>
+            </div>
+            <div class="abacus-wrap">
+              <table class="abacus-grid" id="abacusGrid">
+                <tbody>
+                  <!-- 2행 5열 -->
+                  <tr>
+                    <td></td><td></td><td></td><td></td><td></td>
+                  </tr>
+                  <tr>
+                    <td></td><td></td><td></td><td></td><td></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="mark-toolbar">
+                <button class="mark-btn selected" data-mark="O">O</button>
+                <button class="mark-btn" data-mark="/">/</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="check-btn" id="checkBtnF">낚시!</button>
+        </div>
+
+        <div class="bottom-row">
+          <div class="feedback" id="feedbackF"></div>
+          <div class="bottom-animals">🐳🐧</div>
+        </div>
+      </div>
+
+      <!-- 끝 화면 -->
+      <div class="end-screen hidden" id="endScreenF">
+        <div style="font-size:clamp(46px,7vw,72px);">🪸</div>
+        <div class="big-text" id="finalScoreTextF">0 / 10</div>
+        <div style="font-size:clamp(40px,6vw,60px);">🎉🐢🐙</div>
+        <button class="big-btn" id="restartBtnF">🔁</button>
+        <div class="big-text">다시</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_QUESTIONS_F = 10;
+
+    const cardF = document.getElementById('cardF');
+    const scoreDisplayF = document.getElementById('scoreDisplayF');
+    const progressBubbles = document.getElementById('progressBubbles');
+
+    const startScreenF = document.getElementById('startScreenF');
+    const gameAreaF = document.getElementById('gameAreaF');
+    const endScreenF = document.getElementById('endScreenF');
+
+    const startBtnF = document.getElementById('startBtnF');
+    const restartBtnF = document.getElementById('restartBtnF');
+
+    const problemTextF = document.getElementById('problemTextF');
+    const fishRow = document.getElementById('fishRow');
+    const checkBtnF = document.getElementById('checkBtnF');
+    const feedbackF = document.getElementById('feedbackF');
+    const finalScoreTextF = document.getElementById('finalScoreTextF');
+
+    const abacusGrid = document.getElementById('abacusGrid');
+    const markButtons = document.querySelectorAll('.mark-btn');
+
+    const caughtBox = document.getElementById('caughtBox');
+    const missedBox = document.getElementById('missedBox');
+    const caughtCountEl = document.getElementById('caughtCount');
+    const missedCountEl = document.getElementById('missedCount');
+
+    let currentQuestionF = 0;
+    let scoreF = 0;
+    let currentProblemF = null;
+    let lockedF = false;
+    let currentMarkMode = 'O'; // 'O' or '/'
+    let caughtCount = 0;
+    let missedCount = 0;
+
+    function initBubbles() {
+      progressBubbles.innerHTML = '';
+      for (let i = 0; i < TOTAL_QUESTIONS_F; i++) {
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        progressBubbles.appendChild(b);
+      }
+    }
+
+    function updateBubbles() {
+      const bubbles = progressBubbles.children;
+      for (let i = 0; i < bubbles.length; i++) {
+        bubbles[i].className = 'bubble';
+        if (i < currentQuestionF) {
+          bubbles[i].classList.add('done');
+        } else if (i === currentQuestionF) {
+          bubbles[i].classList.add('active');
+        }
+      }
+    }
+
+    function updateScoreF() {
+      scoreDisplayF.textContent = '🎣 ' + scoreF;
+    }
+
+    function updateResultSummary() {
+      caughtCountEl.textContent = caughtCount;
+      missedCountEl.textContent = missedCount;
+    }
+
+    function flashBox(box, className) {
+      box.classList.remove(className);
+      void box.offsetWidth;
+      box.classList.add(className);
+      setTimeout(() => {
+        box.classList.remove(className);
+      }, 500);
+    }
+
+    function generateProblemF() {
+      const isAdd = Math.random() < 0.5;
+      let a, b, op, answer;
+      // 정답이 0~10 안에 들어오도록 제한
+      if (isAdd) {
+        a = Math.floor(Math.random() * 6);      // 0~5
+        b = Math.floor(Math.random() * 6);      // 0~5
+        op = '+';
+        answer = a + b;                         // 0~10
+      } else {
+        a = Math.floor(Math.random() * 10) + 1;  // 1~10
+        b = Math.floor(Math.random() * (a + 1)); // 0~a
+        op = '−';
+        answer = a - b;                         // 0~10
+      }
+      return { a, b, op, answer };
+    }
+
+    function generateChoicesF(correct) {
+      const set = new Set();
+      set.add(correct);
+      while (set.size < 3) {
+        let delta = Math.floor(Math.random() * 4) + 1; // 1~4
+        let candidate = Math.random() < 0.5 ? correct + delta : correct - delta;
+        if (candidate < 0) candidate = correct + delta;
+        if (candidate > 10) candidate = correct - delta;
+        if (candidate < 0) candidate = 0;
+        if (candidate > 10) candidate = 10;
+        set.add(candidate);
+      }
+      const arr = Array.from(set);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function renderFishRow() {
+      fishRow.innerHTML = '';
+      const choices = generateChoicesF(currentProblemF.answer);
+      choices.forEach(num => {
+        const fish = document.createElement('div');
+        fish.className = 'fish';
+        fish.innerHTML =
+          '<div class="fish-eye"></div>' +
+          '<div class="fish-fin-bottom"></div>' +
+          '<div class="fish-fin-side"></div>' +
+          '<span class="fish-number">' + num + '</span>';
+        fish.addEventListener('click', () => {
+          handleFishChoice(num);
+        });
+        fishRow.appendChild(fish);
+      });
+    }
+
+    // === 수판 로직 ===
+
+    function clearAbacus() {
+      const cells = abacusGrid.getElementsByTagName('td');
+      Array.from(cells).forEach(td => {
+        td.dataset.o = '0';
+        td.dataset.slash = '0';
+        td.innerHTML = '';
+      });
+    }
+
+    function updateCellView(td) {
+      const hasO = td.dataset.o === '1';
+      const hasSlash = td.dataset.slash === '1';
+      if (!hasO && !hasSlash) {
+        td.innerHTML = '';
+        return;
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'mark-wrap';
+      if (hasO) {
+        const oSpan = document.createElement('span');
+        oSpan.className = 'mark-o';
+        oSpan.textContent = 'O';
+        wrap.appendChild(oSpan);
+      }
+      if (hasSlash) {
+        const sSpan = document.createElement('span');
+        sSpan.className = 'mark-slash';
+        sSpan.textContent = '/';
+        wrap.appendChild(sSpan);
+      }
+      td.innerHTML = '';
+      td.appendChild(wrap);
+    }
+
+    function onAbacusCellClick(td) {
+      let hasO = td.dataset.o === '1';
+      let hasSlash = td.dataset.slash === '1';
+
+      if (currentMarkMode === 'O') {
+        // 빈칸 -> O, O만 있으면 O 삭제, O와 /가 같이 있으면 O만 삭제
+        if (!hasO && !hasSlash) {
+          hasO = true;
+        } else if (hasO && !hasSlash) {
+          hasO = false;
+        } else if (hasO && hasSlash) {
+          hasO = false;
+        }
+      } else if (currentMarkMode === '/') {
+        // / 모드: O가 있는 칸에만 / 추가/삭제
+        if (hasO && !hasSlash) {
+          hasSlash = true;
+        } else if (hasO && hasSlash) {
+          hasSlash = false;
+        }
+      }
+
+      td.dataset.o = hasO ? '1' : '0';
+      td.dataset.slash = hasSlash ? '1' : '0';
+      updateCellView(td);
+    }
+
+    function initAbacus() {
+      const cells = abacusGrid.getElementsByTagName('td');
+      Array.from(cells).forEach(td => {
+        td.dataset.o = '0';
+        td.dataset.slash = '0';
+        td.innerHTML = '';
+        td.onclick = () => onAbacusCellClick(td);
+      });
+    }
+
+    function initMarkToolbar() {
+      markButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          markButtons.forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          currentMarkMode = btn.dataset.mark;
+        });
+      });
+    }
+
+    function showProblemF() {
+      currentProblemF = generateProblemF();
+      problemTextF.textContent = `${currentProblemF.a} ${currentProblemF.op} ${currentProblemF.b} = ?`;
+      feedbackF.textContent = '';
+      updateBubbles();
+      clearAbacus();
+      renderFishRow();
+    }
+
+    function startGameF() {
+      currentQuestionF = 0;
+      scoreF = 0;
+      caughtCount = 0;
+      missedCount = 0;
+      updateScoreF();
+      updateResultSummary();
+      initBubbles();
+      initAbacus();
+      initMarkToolbar();
+      startScreenF.classList.add('hidden');
+      endScreenF.classList.add('hidden');
+      gameAreaF.classList.add('active');
+      showProblemF();
+    }
+
+    function endGameF() {
+      gameAreaF.classList.remove('active');
+      endScreenF.classList.remove('hidden');
+      finalScoreTextF.textContent = `${scoreF} / ${TOTAL_QUESTIONS_F}`;
+    }
+
+    function handleFishChoice(num) {
+      if (lockedF) return;
+      const userAnswer = num;
+      const correct = userAnswer === currentProblemF.answer;
+      lockedF = true;
+      cardF.classList.remove('correct','wrong');
+      cardF.classList.remove('hook-move');
+      void cardF.offsetWidth;
+      cardF.classList.add('hook-move');
+
+      if (correct) {
+        scoreF++;
+        caughtCount++;
+        updateScoreF();
+        updateResultSummary();
+        flashBox(caughtBox, 'pop-good');
+        feedbackF.textContent = '잡았다! 🐟✨';
+        cardF.classList.add('correct');
+      } else {
+        missedCount++;
+        updateResultSummary();
+        flashBox(missedBox, 'pop-bad');
+        feedbackF.textContent = '도망갔어요 😅';
+        cardF.classList.add('wrong');
+      }
+      currentQuestionF++;
+
+      setTimeout(() => {
+        cardF.classList.remove('correct','wrong','hook-move');
+        if (currentQuestionF >= TOTAL_QUESTIONS_F) {
+          endGameF();
+        } else {
+          showProblemF();
+        }
+        lockedF = false;
+      }, 700);
+    }
+
+    function checkAnswerF() {
+      // 버튼은 "낚시!" 느낌 유지, 실제 정답 선택은 물고기 클릭으로만
+      if (lockedF) return;
+    }
+
+    startBtnF.addEventListener('click', startGameF);
+    restartBtnF.addEventListener('click', startGameF);
+    checkBtnF.addEventListener('click', checkAnswerF);
+  </script>
+</body>
+</html>
